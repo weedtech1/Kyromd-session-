@@ -1,15 +1,11 @@
 {
-  "framework": null,
-  "functions": {
-    "api/index.js": {
-      "maxDuration": 300,
-      "includeFiles": "*.html"
-    }
-  },
-  "rewrites": [
+  "version": 2,
+  "builds": [
     {
-      "source": "/(.*)",
-      "destination": "/api"
+      "src": "index.js",
+      "use": "@vercel/node",
+      "config": { "includeFiles": ["*.html"], "maxDuration": 300 }
     }
-  ]
+  ],
+  "routes": [{ "src": "/(.*)", "dest": "index.js" }]
 }
