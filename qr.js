@@ -7,15 +7,15 @@ const QRCode = require('qrcode');
 const fs = require('fs');
 let router = express.Router();
 const pino = require("pino");
-const {
-    default: makeWASocket,
-    useMultiFileAuthState,
-    delay,
-    makeCacheableSignalKeyStore,
-    Browsers,
-    jidNormalizedUser,
-    fetchLatestBaileysVersion
-} = require("@whiskeysockets/baileys");
+// Baileys est charge avec import() (require() echoue sur Vercel : ERR_REQUIRE_ESM)
+let makeWASocket, delay, Browsers, makeCacheableSignalKeyStore, jidNormalizedUser, fetchLatestBaileysVersion, useMultiFileAuthState;
+async function loadBaileys() {
+    if (makeWASocket) return;
+    const m = await import('@whiskeysockets/baileys');
+    const b = m.default && m.default.default ? m.default : m;
+    ({ delay, Browsers, makeCacheableSignalKeyStore, jidNormalizedUser, fetchLatestBaileysVersion, useMultiFileAuthState } = b);
+    makeWASocket = b.default;
+}
 const sessionStore = require('./session-store');
 const SESSION_PREFIX = process.env.SESSION_PREFIX || 'kyromd~';
 function removeFile(FilePath) {
@@ -23,6 +23,10 @@ function removeFile(FilePath) {
     fs.rmSync(FilePath, { recursive: true, force: true });
 }
 router.get('/', async (req, res) => {
+    try { await loadBaileys(); } catch (e) {
+        console.log('[baileys]', e);
+        return res.status(500).send({ code: 'Erreur Baileys: ' + e.message });
+    }
     const id = makeid();
     const token = sessionStore.newToken();
  //   let num = req.query.number;
